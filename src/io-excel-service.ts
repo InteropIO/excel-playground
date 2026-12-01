@@ -134,18 +134,63 @@ export enum LifetimeType {
     ExcelSession = "ExcelSession"
 }
 
+export type CTPDockPosition =
+    "msoCTPDockPositionLeft" | "msoCTPDockPositionTop" | "msoCTPDockPositionRight"
+    | "msoCTPDockPositionBottom" | "msoCTPDockPositionFloating";
+
+export type CTPDockPositionRestrict =
+    "msoCTPDockPositionRestrictNone" | "msoCTPDockPositionRestrictNoChange"
+    | "msoCTPDockPositionRestrictNoHorizontal" | "msoCTPDockPositionRestrictNoVertical";
+
 export interface CTPDescriptor {
     id: string;
-    title: string;
+    title?: string;
     visible?: boolean;
+    /** Recreate the task pane if it already exists (default true) */
+    recreate?: boolean;
+    dockPosition?: CTPDockPosition;
+    dockPositionRestrict?: CTPDockPositionRestrict;
+    systemMenu?: boolean;
     ui: UIDescriptor;
+}
+
+export interface BarDescriptor {
+    position: number;
+    value: number;
+    valueBase?: number;
+    size?: number;
+    error?: number;
+    errorSize?: number;
+    isVisible?: boolean;
+    label?: string;
+    labelOnTop?: boolean;
+    centerLabel?: boolean;
+    labelOffset?: number;
+    orientation?: "Vertical" | "Horizontal";
+}
+
+export interface OHLCDescriptor {
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    /** ISO date-time of the candle */
+    dateTime: string;
+    timeSpan?: string;
+}
+
+export interface PlotDescriptor {
+    id?: string;
+    title?: string;
+    ohlc?: OHLCDescriptor[];
+    bars?: BarDescriptor[];
 }
 
 export interface UIDescriptor {
     type: UIType;
     id?: string;
     text?: string;
-    callback?: CallbackInfo;
+    callback?: Partial<CallbackInfo>;
     children?: UIDescriptor[];
     horizontalAlignment?: UIHorizontalAlignment;
     verticalAlignment?: UIVerticalAlignment;
@@ -158,7 +203,9 @@ export interface UIDescriptor {
     minWidth?: number;
     maxHeight?: number;
     maxWidth?: number;
-    // WebView / Image / Link
+    // Plot (ScottPlot candlesticks and/or bars)
+    plot?: PlotDescriptor;
+    // WebView / Image / Link (the desktop add-in WebView reads its address from `text`)
     url?: string;
     // Image
     alt?: string;
@@ -182,9 +229,9 @@ export interface UIDescriptor {
     gap?: number;
 }
 
-export type Thickness = { left: number; top: number; right: number; bottom: number };
+export type Thickness = { left?: number; top?: number; right?: number; bottom?: number };
 
-export type UIType = "Panel" | "Label" | "TextBox" | "Button" | "ScrollBox" | "Border"
+export type UIType = "Panel" | "Label" | "TextBox" | "Button" | "ScrollBox" | "Border" | "Plot"
     | "WebView" | "Image" | "Link" | "Dropdown" | "Checkbox" | "ProgressBar" | "Table" | "Html";
 
 export type UIHorizontalAlignment = "Left" | "Center" | "Right" | "Stretch";
@@ -291,6 +338,15 @@ export enum XLSaveConflictResolution {
     LocalSessionChanges = "xlLocalSessionChanges",
     OtherSessionChanges = "xlOtherSessionChanges"
 }
+
+export type XLCellType =
+    "xlCellTypeAllFormatConditions" | "xlCellTypeAllValidation" | "xlCellTypeBlanks" | "xlCellTypeComments"
+    | "xlCellTypeConstants" | "xlCellTypeFormulas" | "xlCellTypeLastCell" | "xlCellTypeSameFormatConditions"
+    | "xlCellTypeSameValidation" | "xlCellTypeVisible";
+
+export type XLAutoFilterOperator =
+    "xlAnd" | "xlOr" | "xlTop10Items" | "xlBottom10Items" | "xlTop10Percent" | "xlBottom10Percent"
+    | "xlFilterValues" | "xlFilterCellColor" | "xlFilterFontColor" | "xlFilterIcon" | "xlFilterDynamic";
 
 export type XLCallback = (origin: any, ...props: any[]) => void;
 export type MenuArgs = { returned: { menu?: any; menuId?: string } };
@@ -423,6 +479,21 @@ export class IOConnectXLService {
             .then((args: ArgsType) => args.returned);
     }
 
+    readSpecial(range: RangeInfo, cellType: XLCellType): Promise<XLServiceResult> {
+        return this.io.interop.invoke(`${this.methodNs}ReadSpecial`, { range, cellType })
+            .then((args: ArgsType) => args.returned);
+    }
+
+    filter(range: RangeInfo, column: number, criteria: string, op?: XLAutoFilterOperator, selectColumn?: number): Promise<XLServiceResult> {
+        return this.io.interop.invoke(`${this.methodNs}Filter`, { range, column, criteria, op, selectColumn })
+            .then((args: ArgsType) => args.returned);
+    }
+
+    clearFilters(range: RangeInfo, disableAutoFilter: boolean = false): Promise<XLServiceResult> {
+        return this.io.interop.invoke(`${this.methodNs}ClearFilters`, { range, disableAutoFilter })
+            .then((args: ArgsType) => args.returned);
+    }
+
     write(range: RangeInfo, value: object): Promise<XLServiceResult> {
         return this.io.interop.invoke(`${this.methodNs}Write`, { range, value })
             .then((args: ArgsType) => args.returned);
@@ -546,7 +617,7 @@ export class IOConnectXLService {
             range,
             ctpDescriptor,
             subscriptionInfo
-        }).then((args: ArgsType) => args.returned.result);
+        }).then((args: ArgsType) => args.returned);
     }
 
     createOrUpdateCTP(
@@ -585,9 +656,10 @@ export class IOConnectXLService {
         caption: string,
         range: RangeInfo,
         callback: XLCallback,
+        toolTip?: string,
     ): Promise<XLServiceResult> {
         return this.io.interop.invoke(`${this.methodNs}CreateDynamicRibbonMenu`, {
-            caption, range, subscriptionInfo: {
+            caption, toolTip, range, subscriptionInfo: {
                 callbackEndpoint: this.xlServiceCallback
             }
         })
@@ -619,9 +691,10 @@ export class IOConnectXLService {
         menuPath: string[],
         range: RangeInfo,
         callback: XLCallback,
+        toolTip?: string,
     ): Promise<XLServiceResult> {
         return this.io.interop.invoke(`${this.methodNs}CreateContextMenu`, {
-            caption, menuPath, range, subscriptionInfo: {
+            caption, menuPath, toolTip, range, subscriptionInfo: {
                 callbackEndpoint: this.xlServiceCallback
             }
         })

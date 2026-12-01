@@ -1,4 +1,4 @@
-import { FileSpreadsheet, Edit3, Zap, Table, Menu, Palette } from 'lucide-react';
+import { FileSpreadsheet, Edit3, Zap, Table, Menu, Palette, PanelLeft } from 'lucide-react';
 import { CodeSnippet } from '../../types';
 import { CodeBlock } from '../common/CodeBlock';
 
@@ -29,6 +29,8 @@ export function SnippetCategory({
         return <Table className="w-5 h-5 text-blue-600" />;
       case 'Menus':
         return <Menu className="w-5 h-5 text-blue-600" />;
+      case 'Task Panes':
+        return <PanelLeft className="w-5 h-5 text-blue-600" />;
       case 'Styling':
         return <Palette className="w-5 h-5 text-blue-600" />;
       default:

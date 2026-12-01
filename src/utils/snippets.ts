@@ -1,4 +1,7 @@
 import { CodeSnippet, DatabaseState, ExcelState } from '../types';
+import * as ctpExamples from './ctp-examples';
+
+const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 export function createDatabaseSnippets(state: DatabaseState): CodeSnippet[] {
   return [
@@ -287,6 +290,95 @@ await xlService.createDynamicRibbonMenuRaw(
       category: "Menus",
       description: "Remove a ribbon menu item",
       code: `await xlService.destroyRibbonMenu('${state.menuId}');`
+    },
+
+    // Task Panes
+    {
+      title: "ScrollBox with Labels",
+      category: "Task Panes",
+      description: "Docked left task pane with a scrollable list of coloured labels",
+      code: `const ctp = ${json(ctpExamples.validationScrollBox())};
+
+await xlService.createOrUpdateCTP(null, ctp, console.info);`
+    },
+    {
+      title: "Buttons with Callbacks",
+      category: "Task Panes",
+      description: "Buttons call back into the web app; callbackId identifies the clicked button",
+      code: `const ctp = ${json(ctpExamples.buttonBox())};
+
+await xlService.createOrUpdateCTP(null, ctp, (origin, subscriptionId, ...props) => {
+  console.info('CTP button clicked', origin, subscriptionId, props);
+});`
+    },
+    {
+      title: "Nested Panels",
+      category: "Task Panes",
+      description: "Panels, borders and margins composed into a titled task pane",
+      code: `const ctp = ${json(ctpExamples.pricingPanelCtp())};
+
+await xlService.createOrUpdateCTP(null, ctp, console.info);`
+    },
+    {
+      title: "Plot - Candlesticks",
+      category: "Task Panes",
+      description: "Plot task pane rendering OHLC candles",
+      code: `const ohlc = (() => {
+  const d = new Date(2025, 0, 1, 10);
+  let p = 100;
+  return Array.from({ length: 100 }, () => {
+    const o = p, h = o + Math.random() * 5, l = o - Math.random() * 5;
+    const c = l + Math.random() * (h - l);
+    const r = { open: o, high: h, low: l, close: c, dateTime: d.toISOString() };
+    d.setDate(d.getDate() + 1);
+    p = c;
+    return r;
+  });
+})();
+
+await xlService.createOrUpdateCTP(null, {
+  id: 'plot1',
+  title: 'Plot Systems',
+  dockPosition: 'msoCTPDockPositionTop',
+  ui: { type: 'Plot', minHeight: 200, plot: { ohlc } }
+}, console.info);`
+    },
+    {
+      title: "Plot - Bars",
+      category: "Task Panes",
+      description: "Plot task pane rendering labelled bars",
+      code: `const ctp = ${json(ctpExamples.plotBars())};
+
+await xlService.createOrUpdateCTP(null, ctp, console.info);`
+    },
+    {
+      title: "WebView - Load Website",
+      category: "Task Panes",
+      description: "Hosts a web page in the task pane; the URL goes in ui.text",
+      code: `const ctp = ${json(ctpExamples.webViewCtp())};
+
+await xlService.createOrUpdateCTP(null, ctp, console.info);`
+    },
+    {
+      title: "WebView - Navigate (Update)",
+      category: "Task Panes",
+      description: "Calling createOrUpdateCTP with the same id updates the existing pane (here: navigates)",
+      code: `const ctp = ${json(ctpExamples.webViewCtp('https://docs.interop.io'))};
+
+await xlService.createOrUpdateCTP(null, ctp, console.info);`
+    },
+    {
+      title: "Get CTP Store",
+      category: "Task Panes",
+      description: "List the task panes currently registered in the add-in",
+      code: `const result = await xlService.getCTPStore();
+console.log(result);`
+    },
+    {
+      title: "Destroy CTP",
+      category: "Task Panes",
+      description: "Close and remove a task pane by id",
+      code: `await xlService.destroyCTP({ id: 'webViewCTP', ui: { type: 'Panel' } });`
     },
 
     // Styling & Comments

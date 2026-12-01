@@ -128,6 +128,17 @@ function App() {
       () => executeWithLogging('XL.CreateDynamicRibbonMenuRaw', xlOps.createRibbonMenuRaw, { caption: excelState.ribbonMenuCaption, range: excelState.rangeValue }),
       () => executeWithLogging('XL.DestroyRibbonMenu', xlOps.destroyRibbonMenu, { menuId: excelState.menuId })
     ],
+    'Task Panes': [
+      () => executeWithLogging('XL.CreateOrUpdateCTP (ScrollBox)', xlOps.ctpValidation, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (Buttons)', xlOps.ctpButtons, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (Nested panels)', xlOps.ctpPricing, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (Plot candles)', xlOps.ctpPlotCandles, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (Plot bars)', xlOps.ctpPlotBars, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (WebView)', xlOps.ctpWebView, {}),
+      () => executeWithLogging('XL.CreateOrUpdateCTP (WebView update)', xlOps.ctpWebViewUpdate, {}),
+      () => executeWithLogging('XL.GetCTPStore', xlOps.ctpStore, {}),
+      () => executeWithLogging('XL.DestroyCTP', xlOps.ctpDestroy, {})
+    ],
     'Styling': [
       () => executeWithLogging('XL.WriteComment', xlOps.writeComment, { range: excelState.rangeValue, comment: excelState.commentText }),
       () => executeWithLogging('XL.ClearComments', xlOps.clearComments, { range: excelState.rangeValue }),

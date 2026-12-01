@@ -1,6 +1,7 @@
 import { useRef, useContext, useCallback } from 'react';
 import { IOConnectContext } from "@interopio/react-hooks";
-import { IOConnectXLService, DataSource } from '../io-excel-service';
+import { IOConnectXLService, DataSource, CTPDescriptor } from '../io-excel-service';
+import * as ctpExamples from '../utils/ctp-examples';
 import { ExcelState } from '../types';
 
 export function useExcelOperations() {
@@ -21,6 +22,13 @@ export function useExcelOperations() {
       worksheet: state.worksheetName,
       range: state.rangeValue
     });
+
+    const createCtp = (ctp: CTPDescriptor) =>
+      xlService.current!.createOrUpdateCTP(
+        null as any,
+        ctp,
+        (origin, ...props) => addLog('info', 'XL.CTPCallback', `CTP ${ctp.id} callback`, { origin, props })
+      );
 
     return {
       // Basic Operations
@@ -150,6 +158,18 @@ export function useExcelOperations() {
 
       destroyRibbonMenu: () =>
         xlService.current!.destroyRibbonMenu(state.menuId),
+
+      // Task Panes
+      ctpValidation: () => createCtp(ctpExamples.validationScrollBox()),
+      ctpButtons: () => createCtp(ctpExamples.buttonBox()),
+      ctpPricing: () => createCtp(ctpExamples.pricingPanelCtp()),
+      ctpPlotCandles: () => createCtp(ctpExamples.plotCandles()),
+      ctpPlotBars: () => createCtp(ctpExamples.plotBars()),
+      ctpWebView: () => createCtp(ctpExamples.webViewCtp()),
+      ctpWebViewUpdate: () => createCtp(ctpExamples.webViewCtp('https://docs.interop.io')),
+      ctpStore: () => xlService.current!.getCTPStore(),
+      ctpDestroy: () =>
+        xlService.current!.destroyCTP({ id: ctpExamples.webViewCtp().id, ui: { type: 'Panel' } }),
 
       // Styling & Comments
       writeComment: () =>
